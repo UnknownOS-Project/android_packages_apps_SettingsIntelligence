@@ -90,12 +90,24 @@ public class PreIndexDataCollector {
             final String authority = info.providerInfo.authority;
             final String packageName = info.providerInfo.packageName;
 
-            if (isFullIndex) {
-                addIndexablesFromRemoteProvider(packageName, authority);
+            // UnknownOS: a provider the system does not let us reach (for example
+            // "association not allowed" for Pixel blobs) must not crash indexing.
+            try {
+                if (isFullIndex) {
+                    addIndexablesFromRemoteProvider(packageName, authority);
+                }
+            } catch (SecurityException e) {
+                Log.w(TAG, "Skipping indexables of " + packageName + ": " + e.getMessage());
+                continue;
             }
 
             final long nonIndexableStartTime = System.currentTimeMillis();
-            addNonIndexablesKeysFromRemoteProvider(packageName, authority);
+            try {
+                addNonIndexablesKeysFromRemoteProvider(packageName, authority);
+            } catch (SecurityException e) {
+                Log.w(TAG, "Skipping non-indexables of " + packageName + ": " + e.getMessage());
+                continue;
+            }
             if (SearchFeatureProvider.DEBUG) {
                 final long nonIndexableTime = System.currentTimeMillis() - nonIndexableStartTime;
                 Log.d(TAG, "performIndexing update non-indexable for package " + packageName
